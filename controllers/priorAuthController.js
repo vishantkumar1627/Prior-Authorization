@@ -23,8 +23,21 @@ const logger = require('../utils/logger');
  */
 const createPriorAuthRequest = async (req, res, next) => {
     try {
-        const { patient_id, encounter_id, items, diagnosis, payer, member_id, is_urgent, attachments } = req.body;
+        const { patient_id, encounter_id, items, diagnosis, payer, member_id, is_urgent } = req.body;
         const isLegacy = req.isLegacy;
+
+        let attachmentsList = [];
+        if (req.files && req.files.length > 0) {
+            attachmentsList = req.files.map(file => ({
+                filename: file.originalname,
+                storedFilename: file.filename,
+                size: file.size,
+                mimeType: file.mimetype,
+                status: 'Uploaded'
+            }));
+        } else if (req.body.attachments) {
+            attachmentsList = Array.isArray(req.body.attachments) ? req.body.attachments : [req.body.attachments];
+        }
 
         logger.info('Starting PA processing', { patient_id, itemCount: items?.length });
 
@@ -153,7 +166,8 @@ const createPriorAuthRequest = async (req, res, next) => {
             }
 
             // ── Step 2: Validate Attachments & collect nudges ─────────────────────
-            const attachmentErrors = validateAttachments(item, attachments || []);
+            const attachmentNames = attachmentsList.map(a => typeof a === 'string' ? a : a.filename);
+            const attachmentErrors = validateAttachments(item, attachmentNames);
 
             const nudges = [];
             const validationErrors = [...attachmentErrors];
@@ -216,7 +230,7 @@ const createPriorAuthRequest = async (req, res, next) => {
                     confidence: 97,
                     sources: ['Patient History', 'Diagnosis Codes', 'Lab Results', 'Encounter Notes', 'Previous Medications']
                 },
-                attachments: attachments || [],
+                attachments: attachmentsList,
                 timeline,
                 tracking: {
                     submitted_at: submissionResult.submitted_at,
@@ -311,4 +325,28 @@ const simulatePriorAuthStatus = async (req, res, next) => {
     }
 };
 
-module.exports = { createPriorAuthRequest, getMedications, getProcedures, simulatePriorAuthStatus };
+const uploadFile = async (req, res, next) => {
+    try {
+        if (!req.file) {
+            return res.status(400).json({ error: 'No file uploaded or file type is not supported.' });
+        }
+
+        const fileData = {
+            filename: req.file.originalname,
+            storedFilename: req.file.filename,
+            mimeType: req.file.mimetype,
+            size: req.file.size,
+            status: 'Uploaded',
+            uploadedAt: new Date().toISOString()
+        };
+
+        return res.status(200).json({
+            success: true,
+            attachments: [fileData]
+        });
+    } catch (error) {
+        next(error);
+    }
+};
+
+module.exports = { createPriorAuthRequest, getMedications, getProcedures, simulatePriorAuthStatus, uploadFile };

@@ -5,6 +5,20 @@
  * Insurance Coverage Validation workflow.
  */
 const validateRequest = (req, res, next) => {
+    // Parse stringified JSON fields if request is multipart/form-data
+    ['items', 'diagnosis', 'item', 'attachments'].forEach(field => {
+        if (typeof req.body[field] === 'string') {
+            try {
+                req.body[field] = JSON.parse(req.body[field]);
+            } catch (e) {
+                // Ignore parse errors, let validation handle it
+            }
+        }
+    });
+
+    if (req.body.is_urgent === 'true') req.body.is_urgent = true;
+    if (req.body.is_urgent === 'false') req.body.is_urgent = false;
+
     const { patient_id, encounter_id, diagnosis, member_id, payer } = req.body;
     const errors = [];
 

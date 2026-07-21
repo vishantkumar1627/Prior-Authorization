@@ -207,6 +207,100 @@
             background-color: #fef2f2;
         }
 
+        /* Pills & Modal UI */
+        .pills-container {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.75rem;
+            margin-bottom: 0.25rem;
+            align-items: center;
+        }
+        .pill-item {
+            display: inline-flex;
+            align-items: center;
+            background: #f8fafc;
+            border: 1px solid var(--border);
+            border-radius: 999px;
+            padding: 0.4rem 0.75rem 0.4rem 0.5rem;
+            font-size: 0.9rem;
+            font-weight: 500;
+            color: var(--gray-800);
+            cursor: pointer;
+            transition: all 0.2s;
+            box-shadow: 0 1px 2px rgba(0,0,0,0.05);
+        }
+        .pill-item:hover {
+            background: #eff6ff;
+            border-color: #cbd5e1;
+            transform: translateY(-1px);
+            box-shadow: 0 3px 6px rgba(0,0,0,0.08);
+        }
+        .pill-icon {
+            font-size: 1.1rem;
+            margin-right: 0.4rem;
+        }
+        .pill-remove {
+            margin-left: 0.5rem;
+            color: var(--text-muted);
+            border-radius: 50%;
+            width: 20px;
+            height: 20px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            transition: background 0.15s, color 0.15s;
+        }
+        .pill-item:hover .pill-remove {
+            color: var(--danger);
+        }
+        .pill-remove:hover {
+            background: rgba(239, 68, 68, 0.1);
+        }
+        
+        .modal-overlay {
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(15, 23, 42, 0.4);
+            backdrop-filter: blur(2px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.2s;
+        }
+        .modal-overlay.show {
+            opacity: 1;
+            visibility: visible;
+        }
+        .modal-content {
+            background: white;
+            border-radius: 12px;
+            width: 100%;
+            max-width: 400px;
+            padding: 1.5rem;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+            transform: scale(0.95);
+            transition: all 0.2s;
+        }
+        .modal-overlay.show .modal-content {
+            transform: scale(1);
+        }
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1.25rem;
+        }
+        .modal-header h3 { margin: 0; font-size: 1.25rem; font-weight: 600; }
+        .modal-footer {
+            display: flex;
+            justify-content: flex-end;
+            gap: 0.75rem;
+            margin-top: 1.5rem;
+        }
+
         .error-msg {
             color: var(--danger);
             font-size: 0.75rem;
@@ -440,6 +534,46 @@
             font-size: 0.8rem;
         }
 
+        .file-drop-zone {
+            border: 2px dashed var(--border);
+            border-radius: 8px;
+            padding: 2rem 1rem;
+            text-align: center;
+            background: #f9fafb;
+            transition: all 0.2s;
+            cursor: pointer;
+        }
+
+        .file-drop-zone:hover,
+        .file-drop-zone.dragover {
+            border-color: var(--primary);
+            background: #f0f9ff;
+        }
+
+        .uploaded-file-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0.5rem 0.75rem;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            background: white;
+            font-size: 0.85rem;
+        }
+
+        .uploaded-file-row span.filename {
+            flex: 1;
+            margin-left: 0.5rem;
+            font-weight: 500;
+        }
+
+        .uploaded-file-row button {
+            background: none;
+            border: none;
+            color: var(--danger);
+            cursor: pointer;
+            font-size: 0.8rem;
+        }
 
         /* Tables */
         table {
@@ -695,36 +829,49 @@
                     <div class="error-msg">Required.</div>
                 </div>
 
-                <!-- Dynamic Items Container -->
-                <div id="items-container">
-                    <div class="card item-row" style="padding:1rem; margin-bottom:1rem; border-color:var(--border); box-shadow:none;">
-                        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.5rem;">
-                            <h3 style="font-size:0.9rem;" class="item-number-title">Item 1</h3>
-                            <button type="button" class="btn btn-danger btn-sm remove-item-btn" style="display:none;" onclick="removeItemRow(this)">Remove</button>
+                <!-- Hidden Original Form for Backend Payload Parsing -->
+                <div id="items-container" style="display: none;"></div>
+
+                <!-- Pills UI Proxy -->
+                <div class="form-group" style="margin-bottom: 1.5rem;">
+                    <label style="margin-bottom: 0.75rem; display: block;">Requested Items *</label>
+                    <div class="pills-container" id="pills-container">
+                        <!-- Pills generated by JS -->
+                        <button type="button" class="btn btn-secondary btn-sm" onclick="openItemModal(-1)" style="border-radius: 999px; padding: 0.4rem 1rem;">+ Add Item</button>
+                    </div>
+                    <div class="error-msg" id="pills-error-msg">At least one item is required.</div>
+                </div>
+
+                <!-- Item Modal -->
+                <div class="modal-overlay" id="item-modal">
+                    <div class="modal-content">
+                        <div class="modal-header">
+                            <h3 id="modal-title">Add New Item</h3>
+                            <button type="button" style="background:none; border:none; font-size:1.25rem; cursor:pointer;" onclick="closeItemModal()">✕</button>
                         </div>
-                        <div class="grid-2">
-                            <div class="form-group">
-                                <label>Item Type *</label>
-                                <select class="item-type-select" required onchange="handleItemTypeChange(this)">
-                                    <option value="medication">Medication</option>
-                                    <option value="procedure">Procedure</option>
-                                </select>
-                            </div>
-                            <div class="form-group">
-                                <label>Item Name *</label>
-                                <input type="text" class="item-name-input" list="items_list_0" required oninput="handleItemNameInput(this)">
-                                <datalist id="items_list_0" class="items-datalist"></datalist>
-                                <div class="error-msg">Required.</div>
-                            </div>
+                        <div class="form-group">
+                            <label>Type</label>
+                            <select id="modal-type" onchange="handleModalTypeChange()">
+                                <option value="medication">Medication</option>
+                                <option value="procedure">Procedure</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>Search Medication / Procedure</label>
+                            <input type="text" id="modal-name" list="modal_items_datalist" placeholder="e.g. Semaglutide" oninput="handleModalNameInput()">
+                            <datalist id="modal_items_datalist"></datalist>
+                            <div class="error-msg" id="modal-name-err">Required.</div>
                         </div>
                         <div class="form-group" style="margin-bottom:0;">
-                            <label class="item-cost-label">Item Cost ($) *</label>
-                            <input type="number" class="item-cost-input" readonly required>
-                            <div class="error-msg">Must be a positive number.</div>
+                            <label id="modal-cost-label">Cost ($)</label>
+                            <input type="number" id="modal-cost" readonly style="background: #f1f5f9;">
+                        </div>
+                        <div class="modal-footer">
+                            <button type="button" class="btn btn-secondary" onclick="closeItemModal()">Cancel</button>
+                            <button type="button" class="btn btn-primary" onclick="saveModalItem()">Save Item</button>
                         </div>
                     </div>
                 </div>
-                <button type="button" class="btn btn-secondary btn-sm" onclick="addItemRow()" style="margin-bottom:1rem;">+ Add Item</button>
 
                 <div class="form-group" id="group-diagnosis">
                     <label>Diagnosis Codes (comma separated) *</label>
@@ -733,10 +880,24 @@
                 </div>
 
                 <div class="form-group">
-                    <label>Attachments (comma separated mock filenames)</label>
-                    <input type="text" id="attachments" placeholder="e.g. lab_a1c.pdf, note.pdf">
-                    <small style="color:var(--text-muted); font-size:0.7rem;">Try 'lab_a1c.pdf' or
-                        'referral.pdf'</small>
+                    <label>Attachments (Supporting Documents)</label>
+                    <div id="file-drop-zone" class="file-drop-zone"
+                        onclick="document.getElementById('file-input').click()"
+                        ondragenter="event.preventDefault(); this.classList.add('dragover');"
+                        ondragover="event.preventDefault(); this.classList.add('dragover');"
+                        ondragleave="this.classList.remove('dragover');"
+                        ondrop="event.preventDefault(); this.classList.remove('dragover'); handleFileDrop(event);">
+                        <div style="font-size: 2rem; color: var(--primary);">📁</div>
+                        <div style="font-weight: 500; margin: 0.5rem 0;">Drag & Drop files here or <span
+                                style="color:var(--primary); cursor:pointer;">Browse</span></div>
+                        <div style="font-size: 0.75rem; color: var(--text-muted);">Supported formats: PDF, PNG, JPG (Max
+                            10MB per file)</div>
+                        <input type="file" id="file-input" multiple accept=".pdf,.png,.jpg,.jpeg" style="display:none;"
+                            onclick="event.stopPropagation()" onchange="handleFileSelect(event)">
+                    </div>
+                    <div id="file-list-container"
+                        style="margin-top: 1rem; display: flex; flex-direction: column; gap: 0.5rem;"></div>
+                    <div class="error-msg" id="file-error-msg"></div>
                 </div>
 
                 <div class="checkbox-group">
@@ -883,6 +1044,174 @@
         let backendOnline = true;
         let medicationDB = {};
         let procedureDB = {};
+        let selectedFiles = [];
+
+        // File Upload Logic
+        function handleFileDrop(e) {
+            const files = e.dataTransfer.files;
+            processFiles(files);
+        }
+
+        function handleFileSelect(e) {
+            const files = e.target.files;
+            processFiles(files);
+            e.target.value = ''; // Reset input
+        }
+
+        function processFiles(files) {
+            const errEl = document.getElementById('file-error-msg');
+            errEl.textContent = '';
+            const allowedTypes = ['application/pdf', 'image/png', 'image/jpeg', 'image/jpg'];
+            const maxSize = 10 * 1024 * 1024; // 10MB
+
+            for (let i = 0; i < files.length; i++) {
+                const file = files[i];
+                if (!allowedTypes.includes(file.type)) {
+                    errEl.textContent = `Unsupported file type: ${file.name}. Only PDF, PNG, and JPG allowed.`;
+                    continue;
+                }
+                if (file.size > maxSize) {
+                    errEl.textContent = `File exceeds size limit (10MB): ${file.name}`;
+                    continue;
+                }
+
+                // Avoid duplicates by name
+                if (!selectedFiles.find(f => f.file.name === file.name)) {
+                    const fileObj = {
+                        file: file,
+                        status: 'uploading',
+                        progress: 0,
+                        metadata: null,
+                        error: null
+                    };
+                    selectedFiles.push(fileObj);
+                    uploadFileObj(fileObj);
+                }
+            }
+            renderFiles();
+        }
+
+        function uploadFileObj(fileObj) {
+            const formData = new FormData();
+            formData.append('file', fileObj.file);
+
+            const xhr = new XMLHttpRequest();
+            xhr.open('POST', '/v1/prior-auth/upload', true);
+
+            xhr.upload.onprogress = function (e) {
+                if (e.lengthComputable) {
+                    fileObj.progress = Math.round((e.loaded / e.total) * 100);
+                    renderFiles();
+                }
+            };
+
+            xhr.onload = function () {
+                if (xhr.status === 200 || xhr.status === 201) {
+                    const res = JSON.parse(xhr.responseText);
+                    fileObj.status = 'uploaded';
+                    fileObj.metadata = (res.attachments && res.attachments.length > 0) ? res.attachments[0] : res.attachment;
+                } else {
+                    fileObj.status = 'error';
+                    try {
+                        const res = JSON.parse(xhr.responseText);
+                        fileObj.error = res.error || 'Upload failed';
+                    } catch (e) {
+                        fileObj.error = 'Upload failed';
+                    }
+                }
+                renderFiles();
+            };
+
+            xhr.onerror = function () {
+                fileObj.status = 'error';
+                fileObj.error = 'Network error';
+                renderFiles();
+            };
+
+            xhr.send(formData);
+        }
+
+        async function removeFile(index) {
+            const fileObj = selectedFiles[index];
+            if (fileObj.status === 'uploaded' && fileObj.metadata) {
+                try {
+                    await fetch('/uploads/' + fileObj.metadata.storedFilename, { method: 'DELETE' });
+                } catch (e) {
+                    console.error('Failed to delete file from server', e);
+                }
+            }
+            selectedFiles.splice(index, 1);
+            renderFiles();
+        }
+
+        function formatBytes(bytes, decimals = 1) {
+            if (bytes === 0) return '0 Bytes';
+            const k = 1024;
+            const dm = decimals < 0 ? 0 : decimals;
+            const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+            const i = Math.floor(Math.log(bytes) / Math.log(k));
+            return parseFloat((bytes / Math.pow(k, i)).toFixed(dm)) + ' ' + sizes[i];
+        }
+
+        function renderFiles() {
+            const container = document.getElementById('file-list-container');
+            container.innerHTML = '';
+            selectedFiles.forEach((fileObj, index) => {
+                const el = document.createElement('div');
+                el.className = 'uploaded-file-row';
+                el.style.display = 'flex';
+                el.style.flexDirection = 'column';
+                el.style.alignItems = 'stretch';
+                el.style.gap = '0.5rem';
+
+                let contentHTML = '<div style="display:flex; justify-content:space-between; align-items:center;">';
+
+                if (fileObj.status === 'uploading') {
+                    contentHTML += `
+                        <div style="display:flex; align-items:center; gap:0.5rem; flex:1;">
+                            <span style="color:var(--info);">⏳</span>
+                            <span class="filename">${fileObj.file.name}</span>
+                            <span style="color:var(--text-muted); font-size:0.75rem;">${formatBytes(fileObj.file.size)}</span>
+                        </div>
+                        <span style="color:var(--text-muted); font-size:0.8rem;">${fileObj.progress}%</span>
+                    `;
+                } else if (fileObj.status === 'uploaded') {
+                    contentHTML += `
+                        <div style="display:flex; align-items:center; gap:0.5rem; flex:1;">
+                            <span style="color:var(--success);">✓</span>
+                            <span class="filename">${fileObj.file.name}</span>
+                            <span style="color:var(--text-muted); font-size:0.75rem;">${formatBytes(fileObj.file.size)}</span>
+                            <span style="color:var(--success); font-size:0.75rem;">Uploaded Successfully</span>
+                        </div>
+                        <div style="display:flex; gap:0.75rem; align-items:center;">
+                            <a href="/uploads/${fileObj.metadata.storedFilename}" target="_blank" style="color:var(--primary); text-decoration:none; font-size:0.8rem; font-weight:500;">Preview</a>
+                            <button type="button" onclick="removeFile(${index})" style="font-size:0.8rem;">Remove</button>
+                        </div>
+                    `;
+                } else if (fileObj.status === 'error') {
+                    contentHTML += `
+                        <div style="display:flex; align-items:center; gap:0.5rem; flex:1;">
+                            <span style="color:var(--danger);">✗</span>
+                            <span class="filename" style="text-decoration:line-through;">${fileObj.file.name}</span>
+                            <span style="color:var(--danger); font-size:0.75rem;">${fileObj.error}</span>
+                        </div>
+                        <button type="button" onclick="removeFile(${index})" style="font-size:0.8rem;">Remove</button>
+                    `;
+                }
+                contentHTML += '</div>';
+
+                if (fileObj.status === 'uploading') {
+                    contentHTML += `
+                        <div style="width:100%; background:var(--border); height:4px; border-radius:2px; overflow:hidden;">
+                            <div style="width:${fileObj.progress}%; background:var(--primary); height:100%; transition:width 0.2s;"></div>
+                        </div>
+                    `;
+                }
+
+                el.innerHTML = contentHTML;
+                container.appendChild(el);
+            });
+        }
 
         // Fetch medications and procedures
         async function fetchDatabases() {
@@ -900,91 +1229,171 @@
         }
         fetchDatabases();
 
-        let rowCount = 1;
+        let activeModalIndex = -1;
 
-        function addItemRow() {
-            rowCount++;
+        // Sync hidden item rows to pills UI
+        function renderPills() {
             const container = document.getElementById('items-container');
-            const newRow = document.querySelector('.item-row').cloneNode(true);
+            const rows = Array.from(container.children);
+            const pillsContainer = document.getElementById('pills-container');
             
-            newRow.querySelector('.item-number-title').textContent = `Item ${rowCount}`;
-            newRow.querySelector('.remove-item-btn').style.display = 'block';
-            
-            const datalistId = `items_list_${rowCount}`;
-            const nameInput = newRow.querySelector('.item-name-input');
-            const datalist = newRow.querySelector('.items-datalist');
-            
-            nameInput.setAttribute('list', datalistId);
-            datalist.id = datalistId;
-            
-            newRow.querySelector('.item-type-select').value = 'medication';
-            nameInput.value = '';
-            newRow.querySelector('.item-cost-input').value = '';
-            newRow.querySelector('.item-cost-label').textContent = 'Medication Cost ($) *';
-            
-            // clear error styling
-            newRow.querySelectorAll('.has-error').forEach(el => el.classList.remove('has-error'));
-            newRow.querySelectorAll('.error').forEach(el => el.classList.remove('error'));
-            
-            container.appendChild(newRow);
-            
-            // populate options for the new row
-            updateItemOptionsForRow(newRow.querySelector('.item-type-select'));
+            pillsContainer.innerHTML = '';
+            let hasValidItem = false;
+
+            rows.forEach((row, index) => {
+                const type = row.querySelector('.item-type-select').value;
+                const name = row.querySelector('.item-name-input').value.trim();
+                const cost = row.querySelector('.item-cost-input').value;
+                
+                if (!name) return;
+                hasValidItem = true;
+
+                const icon = type === 'medication' ? '💊' : '🧪';
+                const pill = document.createElement('div');
+                pill.className = 'pill-item';
+                pill.onclick = (e) => {
+                    if (e.target.closest('.pill-remove')) return;
+                    openItemModal(index);
+                };
+                pill.innerHTML = `
+                    <span class="pill-icon">${icon}</span>
+                    <span>${name}</span>
+                    <span class="pill-remove" title="Remove" onclick="removePill(event, ${index})">✕</span>
+                `;
+                pillsContainer.appendChild(pill);
+            });
+
+            // Add the "+ Add Item" button at the end
+            const addBtn = document.createElement('button');
+            addBtn.type = 'button';
+            addBtn.className = 'btn btn-secondary btn-sm';
+            addBtn.style = 'border-radius: 999px; padding: 0.4rem 1rem;';
+            addBtn.textContent = '+ Add Item';
+            addBtn.onclick = () => openItemModal(-1);
+            pillsContainer.appendChild(addBtn);
         }
 
-        function removeItemRow(btn) {
-            const container = document.getElementById('items-container');
-            if (container.children.length > 1) {
-                btn.closest('.item-row').remove();
-                // update numbers
-                Array.from(container.children).forEach((row, idx) => {
-                    row.querySelector('.item-number-title').textContent = `Item ${idx + 1}`;
-                });
+        function openItemModal(index) {
+            activeModalIndex = index;
+            const modal = document.getElementById('item-modal');
+            const typeInput = document.getElementById('modal-type');
+            const nameInput = document.getElementById('modal-name');
+            const costInput = document.getElementById('modal-cost');
+            const title = document.getElementById('modal-title');
+            
+            nameInput.classList.remove('error');
+            document.getElementById('modal-name-err').parentElement.classList.remove('has-error');
+
+            if (index === -1) {
+                // New Item
+                title.textContent = 'Add New Item';
+                typeInput.value = 'medication';
+                nameInput.value = '';
+                costInput.value = '';
+            } else {
+                // Edit existing
+                const rows = Array.from(document.getElementById('items-container').children);
+                if (!rows[index]) return;
+                const row = rows[index];
+                
+                title.textContent = 'Edit Item';
+                typeInput.value = row.querySelector('.item-type-select').value;
+                nameInput.value = row.querySelector('.item-name-input').value;
+                costInput.value = row.querySelector('.item-cost-input').value;
             }
+            
+            handleModalTypeChange(); // populate datalist
+            
+            modal.classList.add('show');
+            setTimeout(() => nameInput.focus(), 100);
         }
 
-        function updateItemOptionsForRow(selectEl) {
-            const itemType = selectEl.value;
-            const row = selectEl.closest('.item-row');
-            const datalist = row.querySelector('.items-datalist');
-            datalist.innerHTML = '';
+        function closeItemModal() {
+            document.getElementById('item-modal').classList.remove('show');
+        }
 
-            const targetDB = itemType === 'procedure' ? procedureDB : medicationDB;
+        function handleModalTypeChange() {
+            const type = document.getElementById('modal-type').value;
+            document.getElementById('modal-cost-label').textContent = type === 'procedure' ? 'Procedure Cost ($)' : 'Medication Cost ($)';
+            
+            const datalist = document.getElementById('modal_items_datalist');
+            datalist.innerHTML = '';
+            const targetDB = type === 'procedure' ? procedureDB : medicationDB;
             Object.keys(targetDB).forEach(key => {
                 const option = document.createElement('option');
                 option.value = targetDB[key].displayName;
                 datalist.appendChild(option);
             });
+            
+            document.getElementById('modal-cost').value = '';
+            handleModalNameInput();
         }
 
-        function handleItemTypeChange(selectEl) {
-            const row = selectEl.closest('.item-row');
-            row.querySelector('.item-name-input').value = '';
-            row.querySelector('.item-cost-input').value = '';
-            row.querySelector('.item-cost-label').textContent = selectEl.value === 'procedure' ? 'Procedure Cost ($) *' : 'Medication Cost ($) *';
-            updateItemOptionsForRow(selectEl);
-            clearErrors();
-        }
-
-        function handleItemNameInput(inputEl) {
-            const val = inputEl.value.trim().toLowerCase();
-            const row = inputEl.closest('.item-row');
-            const itemType = row.querySelector('.item-type-select').value;
-            const targetDB = itemType === 'procedure' ? procedureDB : medicationDB;
+        function handleModalNameInput() {
+            const val = document.getElementById('modal-name').value.trim().toLowerCase();
+            const type = document.getElementById('modal-type').value;
+            const targetDB = type === 'procedure' ? procedureDB : medicationDB;
 
             const itemKey = Object.keys(targetDB).find(k => k.toLowerCase() === val || targetDB[k].displayName.toLowerCase() === val);
             if (itemKey) {
-                row.querySelector('.item-cost-input').value = targetDB[itemKey].listPrice;
-                clearErrors();
+                document.getElementById('modal-cost').value = targetDB[itemKey].listPrice;
+                document.getElementById('modal-name').classList.remove('error');
+                document.getElementById('modal-name-err').parentElement.classList.remove('has-error');
             } else {
-                row.querySelector('.item-cost-input').value = '';
+                document.getElementById('modal-cost').value = '';
             }
         }
 
-        // Initialize all rows' options
-        function updateItemOptions() {
-            document.querySelectorAll('.item-type-select').forEach(el => updateItemOptionsForRow(el));
+        function saveModalItem() {
+            const type = document.getElementById('modal-type').value;
+            const name = document.getElementById('modal-name').value.trim();
+            const cost = document.getElementById('modal-cost').value;
+
+            if (!name || !cost) {
+                document.getElementById('modal-name').classList.add('error');
+                document.getElementById('modal-name-err').parentElement.classList.add('has-error');
+                return;
+            }
+
+            const container = document.getElementById('items-container');
+            
+            if (activeModalIndex === -1) {
+                const newRow = document.createElement('div');
+                newRow.className = 'card item-row';
+                newRow.innerHTML = '<select class="item-type-select"><option value="medication">Medication</option><option value="procedure">Procedure</option></select><input type="text" class="item-name-input"><input type="number" class="item-cost-input">';
+                
+                newRow.querySelector('.item-type-select').value = type;
+                newRow.querySelector('.item-name-input').value = name;
+                newRow.querySelector('.item-cost-input').value = cost;
+                container.appendChild(newRow);
+            } else {
+                const row = container.children[activeModalIndex];
+                if (row) {
+                    row.querySelector('.item-type-select').value = type;
+                    row.querySelector('.item-name-input').value = name;
+                    row.querySelector('.item-cost-input').value = cost;
+                }
+            }
+
+            closeItemModal();
+            renderPills();
+            clearErrors();
         }
+
+        function removePill(event, index) {
+            event.stopPropagation();
+            const container = document.getElementById('items-container');
+            if (container.children[index]) {
+                container.children[index].remove();
+            }
+            renderPills();
+        }
+
+        // Stubbed to avoid reference errors from old code
+        function handleItemNameInput(inputEl) {}
+
+        // Stubbed
+        function updateItemOptions() {}
 
         // Heartbeat
         setInterval(async () => {
@@ -1055,13 +1464,21 @@
             document.getElementById('member_id').value = 'XZ8841203';
             document.getElementById('payer').value = 'BCBS PPO';
 
-            const firstRow = document.querySelector('.item-row');
-            firstRow.querySelector('.item-type-select').value = 'medication';
-            firstRow.querySelector('.item-name-input').value = 'Semaglutide';
-            firstRow.querySelector('.item-name-input').dispatchEvent(new Event('input'));
+            // Programmatically inject demo item
+            const container = document.getElementById('items-container');
+            container.innerHTML = '';
+            const demoRow = document.createElement('div');
+            demoRow.className = 'card item-row';
+            demoRow.innerHTML = '<select class="item-type-select"><option value="medication">Medication</option></select><input type="text" class="item-name-input" value="Semaglutide"><input type="number" class="item-cost-input" value="1000">';
+            container.appendChild(demoRow);
+            renderPills();
 
             document.getElementById('diagnosis').value = 'E11.9';
-            document.getElementById('attachments').value = 'HbA1c_report_2024.pdf, physician_note.pdf';
+            selectedFiles = [
+                { file: new File(["mock content"], "HbA1c_report_2024.pdf", { type: "application/pdf" }), status: 'uploaded', metadata: { storedFilename: 'mock_hba1c.pdf', filename: 'HbA1c_report_2024.pdf', mimeType: 'application/pdf', size: 1200000 } },
+                { file: new File(["mock note content"], "physician_note.pdf", { type: "application/pdf" }), status: 'uploaded', metadata: { storedFilename: 'mock_physician.pdf', filename: 'physician_note.pdf', mimeType: 'application/pdf', size: 850000 } }
+            ];
+            renderFiles();
             document.getElementById('is_urgent').checked = false;
             clearErrors();
             addLog('Loaded demo data (BCBS PPO / Semaglutide / $1000)', 'info');
@@ -1069,19 +1486,14 @@
 
         function clearForm() {
             document.getElementById('paForm').reset();
-            
-            // Remove all item rows except the first one
+            selectedFiles = [];
+            renderFiles();
+
+            // Remove all item rows
             const container = document.getElementById('items-container');
-            while (container.children.length > 1) {
-                container.lastElementChild.remove();
-            }
-            rowCount = 1;
-            const firstRow = container.firstElementChild;
-            firstRow.querySelector('.item-number-title').textContent = 'Item 1';
-            firstRow.querySelector('.item-type-select').value = 'medication';
-            firstRow.querySelector('.item-name-input').value = '';
-            firstRow.querySelector('.item-cost-input').value = '';
-            
+            container.innerHTML = '';
+            renderPills();
+
             clearErrors();
             document.getElementById('empty-state').classList.remove('hidden');
             document.getElementById('active-request-view').classList.add('hidden');
@@ -1105,15 +1517,10 @@
         }
 
         function showRowError(row, inputClass, msg) {
-            const input = row.querySelector(`.${inputClass}`);
-            if (input) {
-                input.classList.add('error');
-                const grp = input.closest('.form-group');
-                if (grp) {
-                    grp.classList.add('has-error');
-                    if (msg) grp.querySelector('.error-msg').textContent = msg;
-                }
-            }
+            const pillsGrp = document.getElementById('pills-container').parentElement;
+            pillsGrp.classList.add('has-error');
+            const errMsg = document.getElementById('pills-error-msg');
+            if (errMsg) errMsg.textContent = 'Please ensure all added items are valid.';
         }
 
         // Submission logic
@@ -1160,7 +1567,7 @@
             if (payload.items.length === 0) {
                 isValid = false;
             }
-            
+
             if (!isValid) {
                 showToast('Form validation failed', 'error');
                 addLog('Validation failed prior to request.', 'log-warn');
@@ -1168,9 +1575,21 @@
             }
 
             payload.diagnosis = payload.diagnosis.split(',').map(s => s.trim()).filter(Boolean);
-            const attachStr = document.getElementById('attachments').value.trim();
-            if (attachStr) payload.attachments = attachStr.split(',').map(s => s.trim());
             payload.is_urgent = document.getElementById('is_urgent').checked;
+
+            const formData = new FormData();
+            Object.keys(payload).forEach(key => {
+                if (typeof payload[key] === 'object') {
+                    formData.append(key, JSON.stringify(payload[key]));
+                } else {
+                    formData.append(key, payload[key]);
+                }
+            });
+
+            const attachmentsArr = selectedFiles.filter(f => f.status === 'uploaded').map(f => f.metadata);
+            if (attachmentsArr.length > 0) {
+                formData.append('attachments', JSON.stringify(attachmentsArr));
+            }
 
             const btn = document.getElementById('submitBtn');
             const spinner = document.getElementById('spinner');
@@ -1182,8 +1601,7 @@
             try {
                 const res = await fetch('/v1/prior-auth/requests', {
                     method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(payload)
+                    body: formData
                 });
 
                 const data = await res.json();
@@ -1207,7 +1625,7 @@
                 // Save to history & render
                 // Flatten for UI compatibility — support new { insurance_validation, prior_authorization } shape
                 activeRequest = data;
-                
+
                 const primaryItem = (data.items && data.items.length > 0) ? data.items[0] : data;
                 const pa = primaryItem.prior_authorization;
                 const ins = primaryItem.insurance_validation || {};
@@ -1273,13 +1691,13 @@
             document.getElementById('json-viewer').innerHTML = syntaxHighlight(activeRequest);
 
             // Header
-            const topCoverage = (activeRequest.items && activeRequest.items.length > 0) 
-                ? activeRequest.items[0].insurance_validation?.covered 
+            const topCoverage = (activeRequest.items && activeRequest.items.length > 0)
+                ? activeRequest.items[0].insurance_validation?.covered
                 : activeRequest.insurance_validation?.covered;
-            
+
             const headerText = topCoverage ? 'COVERED' : 'NOT-COVERED';
             const headerColor = topCoverage ? 'var(--success)' : 'var(--danger)';
-            
+
             document.getElementById('det-auth-id').textContent = headerText;
             document.getElementById('det-auth-id').style.color = headerColor;
             document.getElementById('det-due').textContent = activeRequest.cms_timeliness ? activeRequest.cms_timeliness.decision_due : 'N/A';
@@ -1305,7 +1723,7 @@
                 topStatus = activeRequest.items.every(i => i.status === 'Approved') ? 'Approved' : 'Pending Review';
             }
             if (!topStatus) topStatus = 'Processed';
-            
+
             let topBadgeClass = 'badge-submitted';
             if (topStatus.includes('Pending')) topBadgeClass = 'badge-pending';
             if (topStatus.includes('Approv')) topBadgeClass = 'badge-approved';
@@ -1318,12 +1736,12 @@
 
             const itemsContainer = document.getElementById('active-items-container');
             itemsContainer.innerHTML = '';
-            
+
             itemsToRender.forEach((itemObj, index) => {
                 const ins = itemObj.insurance_validation || {};
                 const pa = itemObj.prior_authorization;
                 const status = itemObj.status || 'Processed';
-                
+
                 let badgeClass = 'badge-submitted';
                 if (status.includes('Pending')) badgeClass = 'badge-pending';
                 if (status.includes('Approv')) badgeClass = 'badge-approved';
@@ -1372,14 +1790,14 @@
                 `;
 
                 if (itemObj.status === 'validation_failed') {
-                     itemHTML += `<div style="background:#fef2f2; border:1px solid #fca5a5; padding:1rem; border-radius:6px;">
+                    itemHTML += `<div style="background:#fef2f2; border:1px solid #fca5a5; padding:1rem; border-radius:6px;">
                         <h4 style="color:#991b1b; font-size:0.9rem; margin-bottom:0.5rem;">Validation Failed</h4>
                         <ul style="color:#b91c1c; font-size:0.8rem; padding-left:1.5rem;">
                             ${(itemObj.validation_errors || []).map(e => `<li>${e}</li>`).join('')}
                         </ul>
                      </div>`;
                 } else if (pa) {
-                     itemHTML += `
+                    itemHTML += `
                      <div class="grid-2">
                         <div style="background:#f9fafb; padding:1rem; border-radius:6px; border:1px solid var(--border);">
                             <h4 style="font-size:0.9rem; margin-bottom:0.5rem;">Clinical Justification</h4>
@@ -1389,21 +1807,21 @@
                             <h4 style="font-size:0.9rem; margin-bottom:0.5rem;">Authorization Workflow</h4>
                             <div class="workflow-timeline">
                                 ${(pa.timeline || itemObj.full_timeline || []).map(step => {
-                                    let divClass = 'workflow-step';
-                                    if (step.status === 'completed') divClass += ' completed';
-                                    if (step.status === 'active') divClass += ' active';
-                                    if (step.state === 'Denied' && step.status === 'completed') divClass += ' denied';
-                                    const timeStr = step.time ? new Date(step.time).toLocaleTimeString() : '--:--';
-                                    return `<div class="${divClass}">
+                        let divClass = 'workflow-step';
+                        if (step.status === 'completed') divClass += ' completed';
+                        if (step.status === 'active') divClass += ' active';
+                        if (step.state === 'Denied' && step.status === 'completed') divClass += ' denied';
+                        const timeStr = step.time ? new Date(step.time).toLocaleTimeString() : '--:--';
+                        return `<div class="${divClass}">
                                         <div class="workflow-icon">${step.status === 'completed' ? '✓' : '•'}</div>
                                         <div class="workflow-content"><strong>${step.state}</strong><span class="workflow-time">${timeStr}</span></div>
                                     </div>`;
-                                }).join('')}
+                    }).join('')}
                             </div>
                         </div>
                      </div>`;
                 } else if (itemObj.message) {
-                     itemHTML += `<div style="background:#f9fafb; padding:1rem; border-radius:6px; border:1px solid var(--border);">
+                    itemHTML += `<div style="background:#f9fafb; padding:1rem; border-radius:6px; border:1px solid var(--border);">
                         <p style="font-size:0.85rem;">${itemObj.message}</p>
                      </div>`;
                 }
@@ -1416,12 +1834,22 @@
             const attachmentsArr = (activeRequest.items && activeRequest.items[0]?.prior_authorization?.attachments) || activeRequest.attachments || [];
             const attContainer = document.getElementById('det-attachments');
             if (attachmentsArr && attachmentsArr.length > 0) {
-                attContainer.innerHTML = attachmentsArr.map(a => `
-                <div class="attachment-card" onclick="alert('Mock preview for ${a}')">
-                    <span class="pdf-icon">📄</span>
-                    <span class="attachment-name">${a}</span>
-                    <span style="color:var(--success); font-size:1.2rem;">✓</span>
-                </div>`).join('');
+                attContainer.innerHTML = attachmentsArr.map(a => {
+                    const isObj = typeof a === 'object';
+                    const filename = isObj ? a.filename : a;
+                    const storedFilename = isObj ? a.storedFilename : null;
+                    const sizeStr = isObj && a.size ? `<span style="color:var(--text-muted); font-size:0.75rem; margin-right:0.5rem;">${formatBytes(a.size)}</span>` : '';
+
+                    const clickAction = storedFilename ? `window.open('/uploads/${storedFilename}', '_blank')` : `alert('Mock preview for ${filename}')`;
+
+                    return `
+                    <div class="attachment-card" onclick="${clickAction}" title="Click to preview">
+                        <span class="pdf-icon">${filename.toLowerCase().endsWith('.pdf') ? '📄' : '🖼️'}</span>
+                        <span class="attachment-name">${filename}</span>
+                        ${sizeStr}
+                        <span style="color:var(--success); font-size:1.2rem;">✓</span>
+                    </div>`;
+                }).join('');
             } else {
                 attContainer.innerHTML = `<span style="color:var(--text-muted); font-style:italic;">No documents attached.</span>`;
             }
@@ -1469,7 +1897,7 @@
                 });
 
                 const data = await res.json();
-                
+
                 if (!res.ok) {
                     showToast(data.error || 'Failed to simulate status', 'error');
                     return;
@@ -1477,7 +1905,7 @@
 
                 activeRequest.status = data.status;
                 activeRequest.full_timeline = data.timeline;
-                
+
                 // Update items workflow status independently without touching coverage
                 if (activeRequest.items) {
                     activeRequest.items.forEach(item => {
@@ -1489,7 +1917,7 @@
                         }
                     });
                 }
-                
+
                 // Update raw JSON
                 if (!activeRequest.tracking) activeRequest.tracking = {};
                 activeRequest.tracking.last_updated = data.last_updated;
